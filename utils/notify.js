@@ -165,6 +165,8 @@ function sendMailSMTP(title, content, cfg) {
   return new Promise((resolve, reject) => {
     const { host, port, user, pass, to } = cfg
     const from = user
+    // 多收件人：MAIL_TO 用逗号/分号分隔
+    const recipients = String(to).split(/[,;]/).map(s => s.trim()).filter(Boolean)
     const subject = `=?UTF-8?B?${Buffer.from(title).toString('base64')}?=`
     const date = new Date().toUTCString()
     const messageId = `<${Date.now()}.${Math.random().toString(36).slice(2)}@kgcheckin>`
@@ -175,7 +177,7 @@ function sendMailSMTP(title, content, cfg) {
 
     const mailBody = [
       `From: ${from}`,
-      `To: ${to}`,
+      `To: ${recipients.join(', ')}`,
       `Subject: ${subject}`,
       `Date: ${date}`,
       `Message-ID: ${messageId}`,
@@ -214,7 +216,7 @@ function sendMailSMTP(title, content, cfg) {
       Buffer.from(user).toString('base64'),
       Buffer.from(pass).toString('base64'),
       `MAIL FROM:<${from}>`,
-      `RCPT TO:<${to}>`,
+      ...recipients.map(r => `RCPT TO:<${r}>`),
       'DATA',
       mailBody.replace(/\r?\n/g, '\r\n') + '\r\n.',
       'QUIT',
